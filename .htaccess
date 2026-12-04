@@ -1,0 +1,13 @@
+Options -Indexes
+
+# URL bersih "/admin" -> admin_entry.php (Apache).
+# Untuk Nginx (default aaPanel), lihat DEPLOY_AAPANEL.md bagian "Pseudo-static".
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^admin/?$ admin_entry.php [L,QSA]
+</IfModule>
+
+# Blokir akses langsung ke file backup/log/config contoh
+<FilesMatch "\.(env|bak|backup|sql)$">
+  Require all denied
+</FilesMatch>

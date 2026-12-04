@@ -1,0 +1,8 @@
+# Lindungi folder internal agar tidak bisa diakses langsung via browser
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+</IfModule>
+
+<FilesMatch "\.(sql|md|log)$">
+  Require all denied
+</FilesMatch>

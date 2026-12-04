@@ -1,0 +1,25 @@
+# Kredensial lokal
+/config.php
+.env
+.env.*
+
+# Dump / backup database
+*.dump
+*.sql.gz
+*.bak
+*.backup
+*.log
+*.zip
+*.tar.gz
+/backups/
+
+# Upload pengguna (simpan hanya proteksi folder)
+/uploads/*
+!/uploads/.htaccess
+!/uploads/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

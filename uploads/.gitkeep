@@ -1,0 +1,2 @@
+Folder ini digunakan untuk menyimpan file upload (logo, favicon, icon aplikasi).
+Pastikan folder ini writable oleh web server (lihat DEPLOY_AAPANEL.md).

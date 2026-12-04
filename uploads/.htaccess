@@ -1,0 +1,7 @@
+# Izinkan akses file gambar, tapi cegah eksekusi PHP di folder ini
+# (mencegah upload shell PHP disamarkan sebagai .ico/.png)
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|pht)$">
+  Require all denied
+</FilesMatch>
+
+Options -Indexes
