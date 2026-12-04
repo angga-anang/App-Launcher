@@ -122,6 +122,7 @@ $v = time();
     .btn-w:hover{background:rgba(217,119,6,.16)}
     .btn-ghost{display:block;text-align:center;margin-top:.55rem;font-family:'Space Mono',monospace;font-size:.66rem;color:var(--muted);text-decoration:none;transition:color .2s;padding:.35rem}
     .btn-ghost:hover{color:var(--accent)}
+    .copyright{text-align:center;margin-top:.5rem;font-family:'Space Mono',monospace;font-size:.62rem;color:var(--muted)}
 
     .tbl-wrap{overflow-x:auto}
     table{width:100%;border-collapse:collapse;min-width:580px}
@@ -670,8 +671,8 @@ $v = time();
 
 </main>
 
-<footer style="max-width:1280px;margin:0 auto;padding:1.25rem 1.5rem;text-align:center;font-family:'Space Mono',monospace;font-size:.6rem;color:var(--muted)">
-  &copy; BernandiusAngga2026
+<footer style="max-width:1280px;margin:0 auto;padding:1.25rem 1.5rem;text-align:center">
+  <div class="copyright">&copy;BernandiusAngga2026</div>
 </footer>
 
 <script>

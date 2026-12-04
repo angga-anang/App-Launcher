@@ -123,6 +123,7 @@ $v = time(); // cache-buster utk gambar
     .empty-icon{font-size:2.5rem;opacity:.35;margin-bottom:.75rem}
     .empty p{font-size:.85rem}
     footer{max-width:1280px;margin:3rem auto 0;padding:1.5rem 1.25rem;border-top:1px solid var(--border);font-family:'Space Mono',monospace;font-size:.56rem;color:var(--muted);text-align:center;transition:border-color .3s}
+    .copyright{text-align:center;margin-top:.5rem;font-family:'Space Mono',monospace;font-size:.62rem;color:var(--muted)}
     @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
     .card{animation:fadeUp .35s ease both}
     <?php for ($i = 0; $i < 32; $i++): ?>.card:nth-child(<?= $i + 1 ?>){animation-delay:<?= number_format($i * 0.03, 2) ?>s}<?php endfor; ?>
@@ -204,8 +205,7 @@ $v = time(); // cache-buster utk gambar
 
 <footer>
   <?= e($settings['site_title']) ?> &mdash; Local Dashboard
-  <br />
-  &copy; BernandiusAngga2026
+  <div class="copyright">&copy;BernandiusAngga2026</div>
 </footer>
 
 <script>
