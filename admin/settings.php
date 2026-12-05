@@ -11,28 +11,25 @@ try {
     $settings['site_subtitle'] = trim($_POST['siteSubtitle'] ?? '') ?: 'Local Dashboard';
     $settings['logo_emoji']    = mbSafeSubstr(trim($_POST['logoEmoji'] ?? ''), 4) ?: '⚡';
 
-    // Logo header (PNG) — nama file tetap logo.png
-    $logo = handleUpload('logoImage', ['.png'], 2 * 1024 * 1024, 'logo.png');
+    // Logo header — otomatis resize + WebP
+    $logo = handleImageUpload('logoImage', ['.png', '.jpg', '.jpeg', '.webp'], 2 * 1024 * 1024, 'logo', 256);
     if ($logo) {
-        deleteUploadFile($settings['logo_image']);
+        deleteReplacedUpload($settings['logo_image'], $logo['relpath']);
         $settings['logo_image'] = $logo['relpath'];
     }
 
     // Favicon (ICO) — nama file tetap favicon.ico
     $fav = handleUpload('faviconImage', ['.ico'], 2 * 1024 * 1024, 'favicon.ico');
     if ($fav) {
-        deleteUploadFile($settings['favicon_image']);
+        deleteReplacedUpload($settings['favicon_image'], $fav['relpath']);
         $settings['favicon_image'] = $fav['relpath'];
     }
 
-    // Loading logo (PNG/ICO)
-    if (!empty($_FILES['loadingLogo']['name'])) {
-        $ext = strtolower(pathinfo($_FILES['loadingLogo']['name'], PATHINFO_EXTENSION));
-        $loading = handleUpload('loadingLogo', ['.png', '.ico'], 2 * 1024 * 1024, 'loading-logo.' . $ext);
-        if ($loading) {
-            deleteUploadFile($settings['loading_logo']);
-            $settings['loading_logo'] = $loading['relpath'];
-        }
+    // Loading logo — otomatis resize + WebP; ICO tetap didukung
+    $loading = handleImageUpload('loadingLogo', ['.png', '.jpg', '.jpeg', '.webp', '.ico'], 2 * 1024 * 1024, 'loading-logo', 192);
+    if ($loading) {
+        deleteReplacedUpload($settings['loading_logo'], $loading['relpath']);
+        $settings['loading_logo'] = $loading['relpath'];
     }
 
     saveSettings($settings);

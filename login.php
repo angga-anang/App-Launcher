@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $settings = getSettings();
-$v = time();
+$loadingImage = $settings['loading_logo'] ?: ($settings['logo_image'] ?: $settings['favicon_image']);
+$v = settingsAssetVersion($settings);
 ?>
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
@@ -25,6 +26,9 @@ $v = time();
   <?php if ($settings['favicon_image']): ?>
     <link rel="icon" type="image/x-icon" href="<?= e($settings['favicon_image']) ?>?v=<?= $v ?>" />
     <link rel="apple-touch-icon" href="<?= e($settings['favicon_image']) ?>?v=<?= $v ?>" />
+  <?php endif; ?>
+  <?php if ($loadingImage): ?>
+    <link rel="preload" as="image" href="<?= e($loadingImage) ?>?v=<?= $v ?>" fetchpriority="high" />
   <?php endif; ?>
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -89,12 +93,8 @@ $v = time();
   <div class="loader-wrap">
     <div class="loader"></div>
     <div class="loader-logo">
-      <?php if ($settings['loading_logo']): ?>
-        <img src="<?= e($settings['loading_logo']) ?>?v=<?= $v ?>" alt="" />
-      <?php elseif ($settings['logo_image']): ?>
-        <img src="<?= e($settings['logo_image']) ?>?v=<?= $v ?>" alt="" />
-      <?php elseif ($settings['favicon_image']): ?>
-        <img src="<?= e($settings['favicon_image']) ?>?v=<?= $v ?>" alt="" />
+      <?php if ($loadingImage): ?>
+        <img src="<?= e($loadingImage) ?>?v=<?= $v ?>" alt="" width="54" height="54" fetchpriority="high" />
       <?php else: ?>
         <span><?= e($settings['logo_emoji'] ?: '⚡') ?></span>
       <?php endif; ?>

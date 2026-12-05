@@ -13,7 +13,7 @@ $editApp = $editId ? getAppById($editId) : null;
 
 $message  = consumeFlash();
 $savedOk  = isset($_GET['saved']);
-$v = time();
+$v = settingsAssetVersion($settings);
 ?>
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
@@ -445,9 +445,9 @@ $v = time();
                 <?php endif; ?>
               </div>
               <div class="up-info">
-                <input type="file" name="logoImage" accept=".png" onchange="previewUpload(this,'logo-prev-img','logo-noimg','prev-logo-el')" />
-                <span class="format-note">.PNG only</span>
-                <div class="hint">PNG transparan, min 64×64px. Maks 2MB.</div>
+                <input type="file" name="logoImage" accept=".png,.jpg,.jpeg,.webp" onchange="previewUpload(this,'logo-prev-img','logo-noimg','prev-logo-el')" />
+                <span class="format-note">.PNG / .JPG / .WEBP</span>
+                <div class="hint">Otomatis di-resize &amp; dikompres ke WebP. Min 64×64px. Maks 2MB.</div>
                 <?php if ($settings['logo_image']): ?>
                   <a href="/admin/clear_logo.php" class="clear-link" onclick="return confirm('Hapus logo?')">✕ Hapus logo</a>
                 <?php endif; ?>
@@ -481,7 +481,7 @@ $v = time();
           </div>
 
           <div class="s-section">
-            <div class="s-title">Logo Loading Screen (PNG / ICO)</div>
+            <div class="s-title">Logo Loading Screen (PNG / JPG / WebP / ICO)</div>
             <div class="info-box" style="margin-bottom:.85rem">
               Logo ini ditampilkan di tengah animasi loading saat halaman pertama kali dibuka. Jika tidak diupload, akan menggunakan logo header atau favicon secara otomatis.
             </div>
@@ -495,9 +495,9 @@ $v = time();
                 <?php endif; ?>
               </div>
               <div class="up-info">
-                <input type="file" name="loadingLogo" accept=".png,.ico" onchange="previewUpload(this,'loading-prev-img','loading-noimg',null)" />
-                <span class="format-note">.PNG atau .ICO</span>
-                <div class="hint">Rekomendasi: gambar persegi, min 64×64px. Maks 2MB.</div>
+                <input type="file" name="loadingLogo" accept=".png,.jpg,.jpeg,.webp,.ico" onchange="previewUpload(this,'loading-prev-img','loading-noimg',null)" />
+                <span class="format-note">.PNG / .JPG / .WEBP / .ICO</span>
+                <div class="hint">Otomatis di-resize &amp; dikompres ke WebP (kecuali ICO). Rekomendasi persegi, min 64×64px. Maks 2MB.</div>
                 <?php if ($settings['loading_logo']): ?>
                   <a href="/admin/clear_loading_logo.php" class="clear-link" onclick="return confirm('Hapus logo loading?')">✕ Hapus logo loading</a>
                 <?php endif; ?>

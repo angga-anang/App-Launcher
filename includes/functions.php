@@ -114,10 +114,31 @@ function toggleApp(int $id): void {
 }
 
 // ── Upload helpers ───────────────────────────────────────────
+function assetVersion(?string $relPath): int {
+    if (!$relPath) return 0;
+    $abs = UPLOAD_DIR . '/' . basename($relPath);
+    return is_file($abs) ? (int)filemtime($abs) : 0;
+}
+
+function settingsAssetVersion(array $settings): int {
+    $v = 0;
+    foreach (['loading_logo', 'logo_image', 'favicon_image'] as $key) {
+        $v = max($v, assetVersion($settings[$key] ?? ''));
+    }
+    return $v;
+}
+
 function deleteUploadFile(?string $relPath): void {
     if (!$relPath) return;
     $abs = UPLOAD_DIR . '/' . basename($relPath);
     if (is_file($abs)) { @unlink($abs); }
+}
+
+/** Hapus file lama hanya jika berbeda dari file baru (nama file bisa sama). */
+function deleteReplacedUpload(?string $oldRelPath, string $newRelPath): void {
+    if (!$oldRelPath) return;
+    if (basename($oldRelPath) === basename($newRelPath)) return;
+    deleteUploadFile($oldRelPath);
 }
 
 /**
@@ -145,6 +166,82 @@ function handleUpload(string $fieldName, array $allowedExt, int $maxBytes, ?stri
     if (!move_uploaded_file($file['tmp_name'], $dest)) {
         throw new RuntimeException('Gagal menyimpan file upload ke server.');
     }
+    return ['relpath' => UPLOAD_URL . '/' . $filename, 'filename' => $filename];
+}
+
+/**
+ * Upload gambar lalu resize + konversi ke WebP bila memungkinkan.
+ * ICO / format yang tidak bisa diproses GD tetap disimpan apa adanya.
+ */
+function handleImageUpload(string $fieldName, array $allowedExt, int $maxBytes, string $baseName, int $maxDim, int $quality = 82): ?array {
+    if (empty($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    $file = $_FILES[$fieldName];
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('Upload gagal (kode error ' . $file['error'] . ').');
+    }
+    if ($file['size'] > $maxBytes) {
+        throw new RuntimeException('Ukuran file melebihi batas maksimum.');
+    }
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    if (!in_array('.' . $ext, $allowedExt, true)) {
+        throw new RuntimeException('Format tidak didukung. Gunakan: ' . implode(', ', $allowedExt));
+    }
+
+    $info = @getimagesize($file['tmp_name']);
+    $type = $info[2] ?? null;
+    $convertible = $type !== null
+        && function_exists('imagewebp')
+        && in_array($type, [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true);
+
+    if (!$convertible) {
+        return handleUpload($fieldName, $allowedExt, $maxBytes, $baseName . '.' . $ext);
+    }
+
+    switch ($type) {
+        case IMAGETYPE_PNG:  $src = @imagecreatefrompng($file['tmp_name']); break;
+        case IMAGETYPE_JPEG: $src = @imagecreatefromjpeg($file['tmp_name']); break;
+        case IMAGETYPE_WEBP: $src = @imagecreatefromwebp($file['tmp_name']); break;
+        default:             $src = null;
+    }
+    if (!$src) {
+        return handleUpload($fieldName, $allowedExt, $maxBytes, $baseName . '.' . $ext);
+    }
+
+    $w = imagesx($src);
+    $h = imagesy($src);
+    $scale = min(1, $maxDim / max($w, $h));
+    $nw = max(1, (int)round($w * $scale));
+    $nh = max(1, (int)round($h * $scale));
+
+    $dst = imagecreatetruecolor($nw, $nh);
+    if (!$dst) {
+        imagedestroy($src);
+        return handleUpload($fieldName, $allowedExt, $maxBytes, $baseName . '.' . $ext);
+    }
+    imagealphablending($dst, false);
+    imagesavealpha($dst, true);
+    $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+    imagefilledrectangle($dst, 0, 0, $nw, $nh, $transparent);
+    imagealphablending($dst, true);
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    imagealphablending($dst, false);
+    imagesavealpha($dst, true);
+
+    if (!is_dir(UPLOAD_DIR)) { mkdir(UPLOAD_DIR, 0755, true); }
+    $filename = $baseName . '.webp';
+    $dest = UPLOAD_DIR . '/' . $filename;
+    $tmpOut = $dest . '.tmp';
+    $ok = @imagewebp($dst, $tmpOut, $quality);
+    imagedestroy($dst);
+    imagedestroy($src);
+
+    if (!$ok || !@rename($tmpOut, $dest)) {
+        @unlink($tmpOut);
+        return handleUpload($fieldName, $allowedExt, $maxBytes, $baseName . '.' . $ext);
+    }
+    @chmod($dest, 0644);
     return ['relpath' => UPLOAD_URL . '/' . $filename, 'filename' => $filename];
 }
 

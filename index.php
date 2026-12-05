@@ -4,10 +4,11 @@ require_once __DIR__ . '/includes/functions.php';
 $settings   = getSettings();
 $allApps    = getApps(true); // hanya yang aktif
 $activeCount = count($allApps);
-$v = time(); // cache-buster utk gambar
+$loadingImage = $settings['loading_logo'] ?: ($settings['logo_image'] ?: $settings['favicon_image']);
+$v = settingsAssetVersion($settings); // cache-buster stabil berbasis filemtime
 ?>
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="light" data-app-view="grid">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,6 +21,9 @@ $v = time(); // cache-buster utk gambar
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="<?= e($settings['site_title']) ?>" />
     <meta name="mobile-web-app-capable" content="yes" />
+  <?php endif; ?>
+  <?php if ($loadingImage): ?>
+    <link rel="preload" as="image" href="<?= e($loadingImage) ?>?v=<?= $v ?>" fetchpriority="high" />
   <?php endif; ?>
   <meta name="theme-color" content="#4f7fe8" />
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -97,10 +101,55 @@ $v = time(); // cache-buster utk gambar
     .s-label{font-size:.62rem;font-family:'Space Mono',monospace;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
     .s-count{font-size:.6rem;font-family:'Space Mono',monospace;color:var(--accent);background:rgba(79,127,232,.1);border:1px solid rgba(79,127,232,.2);padding:2px 8px;border-radius:99px}
 
-    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem}
-    @media(min-width:640px){.grid{gap:1rem}}
-    @media(min-width:768px){.grid{grid-template-columns:repeat(3,1fr)}}
-    @media(min-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
+    .view-switch{margin-left:auto;width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .2s,border-color .2s,background .2s,transform .2s}
+    .view-switch:hover{color:var(--accent);border-color:rgba(79,127,232,.35);background:rgba(79,127,232,.07)}
+    .view-switch:active{transform:scale(.94)}
+    .view-switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .view-switch svg{width:17px;height:17px;pointer-events:none}
+
+    .app-list{display:grid;gap:.75rem;transition:opacity .2s,transform .2s}
+    .app-list.view-anim{animation:viewFade .22s ease both}
+    @keyframes viewFade{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+    @media(prefers-reduced-motion:reduce){.app-list.view-anim{animation:none}}
+
+    [data-app-view="grid"] .app-list{grid-template-columns:repeat(2,1fr)}
+    @media(min-width:640px){.app-list{gap:1rem}}
+    @media(min-width:768px){[data-app-view="grid"] .app-list{grid-template-columns:repeat(3,1fr)}}
+    @media(min-width:1100px){[data-app-view="grid"] .app-list{grid-template-columns:repeat(4,1fr)}}
+
+    .app-list-head{display:none}
+
+    [data-app-view="list"] .app-list,
+    [data-app-view="tiles"] .app-list{grid-template-columns:1fr}
+    @media(min-width:768px){[data-app-view="tiles"] .app-list{grid-template-columns:repeat(2,1fr)}}
+
+    [data-app-view="list"] .card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"icon name arrow" "icon desc arrow";column-gap:.8rem;row-gap:.1rem;align-items:center;text-align:left;padding:.7rem .95rem}
+    [data-app-view="list"] .card-icon{grid-area:icon;width:44px;height:44px}
+    [data-app-view="list"] .card-name{grid-area:name;align-self:end}
+    [data-app-view="list"] .card-desc{grid-area:desc;align-self:start;-webkit-line-clamp:1;text-align:left}
+    [data-app-view="list"] .card-arrow{grid-area:arrow;opacity:1;transform:none;font-size:.68rem}
+
+    [data-app-view="tiles"] .card{display:grid;grid-template-columns:56px minmax(0,1fr) auto;grid-template-areas:"icon name arrow" "icon desc desc" "icon url url";column-gap:.9rem;row-gap:.2rem;align-items:center;text-align:left;padding:1rem}
+    [data-app-view="tiles"] .card-icon{grid-area:icon;width:56px;height:56px;align-self:start}
+    [data-app-view="tiles"] .card-name{grid-area:name}
+    [data-app-view="tiles"] .card-desc{grid-area:desc;text-align:left;-webkit-line-clamp:2}
+    [data-app-view="tiles"] .card-url{grid-area:url;display:block;font-family:'Space Mono',monospace;font-size:.62rem;color:var(--accent);opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    [data-app-view="tiles"] .card-arrow{grid-area:arrow;opacity:1;transform:none;font-size:.68rem}
+
+    [data-app-view="details"] .app-list{display:block;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow-x:auto;box-shadow:var(--shadow)}
+    [data-app-view="details"] .app-list-head{display:grid;grid-template-columns:44px minmax(130px,1fr) minmax(180px,1.8fr) minmax(140px,1.2fr) 100px 80px;gap:.8rem;align-items:center;min-width:760px;padding:.55rem 1rem;border-bottom:1px solid var(--border);background:var(--surface2);font-family:'Space Mono',monospace;font-size:.54rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+    [data-app-view="details"] .card{display:grid;grid-template-columns:44px minmax(130px,1fr) minmax(180px,1.8fr) minmax(140px,1.2fr) 100px 80px;gap:.8rem;align-items:center;min-width:760px;text-align:left;padding:.7rem 1rem;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;transform:none;background:transparent}
+    [data-app-view="details"] .card:last-child{border-bottom:0}
+    [data-app-view="details"] .card:hover{transform:none;box-shadow:none;background:rgba(79,127,232,.04)}
+    [data-app-view="details"] .card::before{display:none}
+    [data-app-view="details"] .card-icon{width:38px;height:38px}
+    [data-app-view="details"] .card-name{font-size:.82rem}
+    [data-app-view="details"] .card-desc{font-size:.72rem;-webkit-line-clamp:1;text-align:left}
+    [data-app-view="details"] .card-url,
+    [data-app-view="details"] .card-date{display:block}
+    [data-app-view="details"] .card-url{font-family:'Space Mono',monospace;font-size:.62rem;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    [data-app-view="details"] .card-date{font-family:'Space Mono',monospace;font-size:.62rem;color:var(--muted)}
+    [data-app-view="details"] .card-arrow{opacity:1;transform:none;font-size:.66rem;text-align:right}
 
     .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:.6rem;position:relative;overflow:hidden;box-shadow:var(--shadow);text-align:center;transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s,border-color .22s,background .3s}
     @media(min-width:640px){.card{padding:1.25rem;gap:.75rem}}
@@ -116,6 +165,7 @@ $v = time(); // cache-buster utk gambar
     .card-name{font-size:.86rem;font-weight:700;color:var(--text);letter-spacing:-.01em;line-height:1.3}
     @media(min-width:640px){.card-name{font-size:.94rem}}
     .card-desc{font-size:.72rem;color:var(--muted);line-height:1.5;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .card-url,.card-date{display:none}
     @media(min-width:640px){.card-desc{font-size:.78rem}}
     .card-arrow{font-size:.64rem;font-family:'Space Mono',monospace;color:var(--accent);opacity:0;transition:opacity .2s,transform .2s}
     .card:hover .card-arrow{opacity:1;transform:translateX(4px)}
@@ -128,6 +178,13 @@ $v = time(); // cache-buster utk gambar
     .card{animation:fadeUp .35s ease both}
     <?php for ($i = 0; $i < 32; $i++): ?>.card:nth-child(<?= $i + 1 ?>){animation-delay:<?= number_format($i * 0.03, 2) ?>s}<?php endfor; ?>
   </style>
+  <script>
+    (function () {
+      var v = localStorage.getItem('dashboard-view');
+      if (['grid', 'list', 'details', 'tiles'].indexOf(v) === -1) v = 'grid';
+      document.documentElement.setAttribute('data-app-view', v);
+    })();
+  </script>
 </head>
 <body>
 
@@ -135,12 +192,8 @@ $v = time(); // cache-buster utk gambar
   <div class="loader-wrap">
     <div class="loader"></div>
     <div class="loader-logo">
-      <?php if ($settings['loading_logo']): ?>
-        <img src="<?= e($settings['loading_logo']) ?>?v=<?= $v ?>" alt="Logo" />
-      <?php elseif ($settings['logo_image']): ?>
-        <img src="<?= e($settings['logo_image']) ?>?v=<?= $v ?>" alt="Logo" />
-      <?php elseif ($settings['favicon_image']): ?>
-        <img src="<?= e($settings['favicon_image']) ?>?v=<?= $v ?>" alt="Logo" />
+      <?php if ($loadingImage): ?>
+        <img src="<?= e($loadingImage) ?>?v=<?= $v ?>" alt="Logo" width="60" height="60" fetchpriority="high" />
       <?php else: ?>
         <span><?= e($settings['logo_emoji'] ?: '⚡') ?></span>
       <?php endif; ?>
@@ -179,14 +232,28 @@ $v = time(); // cache-buster utk gambar
   <div class="section-bar">
     <span class="s-label">// aplikasi</span>
     <span class="s-count"><?= $activeCount ?> terdaftar</span>
+    <button type="button" class="view-switch" id="view-switch" title="Tampilan grid — klik untuk list" aria-label="Tampilan grid — klik untuk list">
+      <svg id="view-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1"/>
+        <rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+    </button>
   </div>
-  <div class="grid">
+  <div class="app-list" id="app-list">
+    <?php if ($activeCount > 0): ?>
+      <div class="app-list-head" aria-hidden="true">
+        <span>Ikon</span><span>Nama</span><span>Deskripsi</span><span>URL</span><span>Tanggal</span><span>Aksi</span>
+      </div>
+    <?php endif; ?>
     <?php if ($activeCount === 0): ?>
       <div class="empty">
         <div class="empty-icon">📭</div>
         <p>Belum ada aplikasi terdaftar.</p>
       </div>
     <?php else: foreach ($allApps as $app): ?>
+      <?php $created = !empty($app['created_at']) ? date('d/m/Y', strtotime($app['created_at'])) : '—'; ?>
       <a class="card" href="<?= e($app['url']) ?>" target="_blank" rel="noopener noreferrer">
         <div class="card-icon">
           <?php if ($app['icon_type'] === 'image' && $app['icon_value']): ?>
@@ -197,6 +264,8 @@ $v = time(); // cache-buster utk gambar
         </div>
         <div class="card-name"><?= e($app['name']) ?></div>
         <div class="card-desc"><?= e($app['description'] ?: 'Tidak ada deskripsi.') ?></div>
+        <div class="card-url"><?= e($app['url']) ?></div>
+        <div class="card-date"><?= e($created) ?></div>
         <div class="card-arrow">Buka ↗</div>
       </a>
     <?php endforeach; endif; ?>
@@ -218,6 +287,57 @@ $v = time(); // cache-buster utk gambar
   }
   function toggleTheme(chk) { setTheme(chk.checked ? 'dark' : 'light'); }
   setTheme(localStorage.getItem('dashboard-theme') || 'light');
+
+  const APP_VIEWS = [
+    {
+      id: 'grid', label: 'Grid',
+      icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
+    },
+    {
+      id: 'list', label: 'List',
+      icon: '<rect x="3" y="5" width="2" height="2" rx=".5" fill="currentColor" stroke="none"/><rect x="3" y="11" width="2" height="2" rx=".5" fill="currentColor" stroke="none"/><rect x="3" y="17" width="2" height="2" rx=".5" fill="currentColor" stroke="none"/><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>'
+    },
+    {
+      id: 'details', label: 'Details',
+      icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/>'
+    },
+    {
+      id: 'tiles', label: 'Tiles',
+      icon: '<rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="8" rx="1"/><rect x="14" y="13" width="7" height="8" rx="1"/>'
+    }
+  ];
+
+  const viewBtn = document.getElementById('view-switch');
+  const viewIcon = document.getElementById('view-icon');
+  const appList = document.getElementById('app-list');
+
+  function setAppView(id, animate) {
+    let idx = APP_VIEWS.findIndex(v => v.id === id);
+    if (idx === -1) idx = 0;
+    const view = APP_VIEWS[idx];
+    const next = APP_VIEWS[(idx + 1) % APP_VIEWS.length];
+    html.setAttribute('data-app-view', view.id);
+    localStorage.setItem('dashboard-view', view.id);
+    if (viewIcon) viewIcon.innerHTML = view.icon;
+    if (viewBtn) {
+      const text = 'Tampilan ' + view.label + ' — klik untuk ' + next.label.toLowerCase();
+      viewBtn.title = text;
+      viewBtn.setAttribute('aria-label', text);
+    }
+    if (animate && appList) {
+      appList.classList.remove('view-anim');
+      void appList.offsetWidth;
+      appList.classList.add('view-anim');
+    }
+  }
+
+  if (viewBtn) {
+    setAppView(html.getAttribute('data-app-view') || 'grid', false);
+    viewBtn.addEventListener('click', () => {
+      const idx = APP_VIEWS.findIndex(v => v.id === html.getAttribute('data-app-view'));
+      setAppView(APP_VIEWS[(idx + 1) % APP_VIEWS.length].id, true);
+    });
+  }
 
   window.addEventListener('load', () => {
     setTimeout(() => {
